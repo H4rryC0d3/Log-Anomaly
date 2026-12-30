@@ -110,6 +110,4 @@ Currently, you can deploy this django server locally and work with two of the ex
 - Now you can run the server. `python -m manage runserver`. You will get the URI to view the webpage to use the APIs in the command line itself.
 
 
-# Contributors
-- [Kartikay kaul](https://github.com/KartikayKaul)
 - [Harsh Padiyar](https://github.com/H4rryC0d3)
