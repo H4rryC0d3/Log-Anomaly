@@ -1,0 +1,7 @@
+Faker
+joblib
+jsonlines
+numpy
+PyYAML
+scikit_learn
+django

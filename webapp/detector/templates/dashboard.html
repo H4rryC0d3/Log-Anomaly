@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <a href="{% url 'home' %}" class="nav-title">Log Anomaly Detection System</a>
+  </div>
+
+  <!-- Desktop links -->
+  <div class="nav-links">
+    <a href="{% url 'home' %}"    class="nav-link active">Dashboard</a>
+    <a href="{% url 'testing' %}" class="nav-link">Testing</a>
+    <a href="{% url 'config' %}"  class="nav-link">Data config</a>
+  </div>
+
+  <!-- Hamburger (mobile only) -->
+  <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+</nav>
+
+<!-- Mobile drawer -->
+<div class="nav-drawer" id="navDrawer">
+  <a href="{% url 'home' %}"    class="nav-link active">Dashboard</a>
+  <a href="{% url 'testing' %}" class="nav-link">Testing</a>
+  <a href="{% url 'config' %}"  class="nav-link">Data config</a>
+</div>
+
+<!-- PAGE CONTENT -->
+<div class="page-content">
+  <h2>System Overview</h2>
+  <p class="page-subtitle">Real-time log monitoring and anomaly detection</p>
+
+  <!-- ACTION BAR -->
+  <div class="action-bar">
+    <form method="POST" action="{% url 'wipe_logs' %}"
+          onsubmit="return confirm('Are you sure you want to delete all logs?');">
+      {% csrf_token %}
+      <button type="submit" class="btn-wipe">Wipe Logs</button>
+    </form>
+  </div>
+
+  <!-- STATS CARDS -->
+  <div class="stats-container">
+    <div class="card">
+      <h3>Total Logs</h3>
+      <p>{{ total_logs }}</p>
+    </div>
+    <div class="card">
+      <h3>Normal Logs</h3>
+      <p>{{ normal_count }}</p>
+    </div>
+    <div class="card">
+      <h3>Anomaly Logs</h3>
+      <p>{{ anomaly_count }}</p>
+    </div>
+    <div class="card">
+      <h3>Anomaly Rate</h3>
+      <p>{{ anomaly_rate }}%</p>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-section">
+    <h3>Logs Distribution</h3>
+    <div class="chart-wrapper">
+      <canvas id="logChart"></canvas>
+    </div>
+  </div>
+
+  <!-- RECENT ACTIVITY -->
+  <div class="history-section">
+    <div class="history-header">
+      <h3>Recent Activity</h3>
+      <!-- <a href="/download-logs/" class="btn-download">Download Logs</a> -->
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Log Line</th>
+            <th>Prediction</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if recent_logs %}
+            {% for log in recent_logs %}
+            <tr>
+              <td>{{ log.log_line }}</td>
+              <td>
+                {% if log.prediction == "anomaly" %}
+                  <span class="badge-anomaly">⚠ Anomaly</span>
+                {% else %}
+                  <span class="badge-normal">✔ Normal</span>
+                {% endif %}
+              </td>
+              <td class="td-time">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="3" class="no-logs">No logs processed yet</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AUTO-REFRESH INDICATOR -->
+  <div class="refresh-bar">
+    <div class="refresh-bar-fill"></div>
+  </div>
+  <p class="refresh-label">Auto-refreshing in 30s…</p>
+</div><!-- /page-content -->
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  /** chart **/
+  const normalCount  = {{ normal_count }};
+  const anomalyCount = {{ anomaly_count }};
+
+  const ctx = document.getElementById('logChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: ['Normal', 'Anomaly'],
+      datasets: [{
+        data: [normalCount, anomalyCount],
+        backgroundColor: ['#dcfce7', '#fee2e2'],
+        borderColor:     ['#22c55e', '#ef4444'],
+        borderWidth: 2,
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          labels: {
+            font: { family: 'Segoe UI', size: 13 },
+            color: '#374151',
+            padding: 20
+          }
+        },
+        tooltip: {
+          bodyFont:  { family: 'Segoe UI' },
+          titleFont: { family: 'Segoe UI' }
+        }
+      }
+    }
+  });
+
+  /** auto-refresh **/
+  setTimeout(function () { location.reload(); }, 30000);
+
+  /** hamburger toggle **/
+  const toggle = document.getElementById('navToggle');
+  const drawer = document.getElementById('navDrawer');
+
+  toggle.addEventListener('click', function () {
+    const isOpen = drawer.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', isOpen);
+  });
+
+  drawer.querySelectorAll('.nav-link').forEach(function (link) {
+    link.addEventListener('click', function () {
+      drawer.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    });
+  });
+</script>
+</body>
+</html>
